@@ -3,11 +3,16 @@ import type { QuestionType } from "./validation.js";
 interface SeedQuestion {
   key: string;
   label: string;
+  description?: string;
   type: QuestionType;
   required: boolean;
   options?: string[];
   min?: number;
   max?: number;
+  /** Numbers only: reject fractions. */
+  wholeNumber?: boolean;
+  /** Dates only: reject days after today. */
+  noFuture?: boolean;
 }
 
 interface SeedSurvey {
@@ -31,6 +36,7 @@ export const INTAKE_SURVEY: SeedSurvey = {
       label: "What is your date of birth?",
       type: "date",
       required: true,
+      noFuture: true,
     },
     {
       key: "marital_status",
@@ -71,12 +77,14 @@ export const INTAKE_SURVEY: SeedSurvey = {
     },
     {
       key: "daily_activities_help",
-      label:
-        "How many daily activities do you need help with? (bathing, dressing, eating, toileting, moving around, continence)",
+      label: "How many daily activities do you need help with?",
+      description:
+        "Bathing, dressing, eating, toileting, moving around, continence",
       type: "number",
       required: true,
       min: 0,
       max: 6,
+      wholeNumber: true,
     },
     {
       key: "household_income",
@@ -84,6 +92,7 @@ export const INTAKE_SURVEY: SeedSurvey = {
       type: "number",
       required: true,
       min: 0,
+      max: 10_000_000,
     },
     {
       key: "ltc_insurance",

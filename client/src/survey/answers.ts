@@ -6,6 +6,7 @@ import {
 
 export interface SurveyQuestion extends Question {
   label: string
+  description: string | null
 }
 
 export interface Survey {

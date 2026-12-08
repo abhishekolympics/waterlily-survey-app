@@ -52,7 +52,7 @@ users ──< submissions >── surveys ──< questions
 | `users` | Email (unique, case-insensitive) and password hash |
 | `sessions` | SHA-256 hash of the session token, user, expiry |
 | `surveys` | Slug and title |
-| `questions` | Key, position, label, type, required, options, min, max |
+| `questions` | Key, position, label, description, type, required, options, and rules (min, max, whole number, no future date) |
 | `submissions` | Who submitted which survey, and when |
 | `answers` | One row per answered question, value stored as JSON |
 
@@ -62,7 +62,7 @@ Why it looks like this:
 - **One row per answer.** Answers can be queried by question, which a single JSON blob per submission would make awkward. A skipped question simply has no row.
 - **JSON values.** An answer can be text, a number or a list. JSON keeps the type in one column, so `2` comes back as a number.
 - **JSON options.** Options are only ever read together with their question, so a separate table would add joins for no benefit.
-- **Constraints in the database.** Foreign keys are on with cascade deletes, and `CHECK`s cover question types and valid JSON. A submission and its answers are saved in one transaction.
+- **Constraints in the database.** Foreign keys are on. Deletes cascade from users, surveys and submissions, but a question that has answers cannot be deleted on its own. `CHECK`s cover question types and valid JSON. A submission and its answers are saved in one transaction.
 - **ISO 8601 UTC timestamps.** They match `Date.toISOString()` and sort correctly as text.
 
 ## Authentication
@@ -80,7 +80,7 @@ Every survey and submission route requires a session. Reading someone else's sub
 - **SQLite through `node:sqlite`.** No database to set up and no native build. It is still experimental in Node 22, its calls block the event loop, and it suits a single server.
 - **Shared validation.** The client imports `server/src/validation.ts`, so both sides apply the same rules and show the same messages. The catch is that the client build needs the `server` folder; a shared package would be cleaner.
 - **No migrations.** Tables are created if missing and the survey is seeded once. Changes to the schema or to `seed.ts` do not reach an existing database.
-- **No survey versioning.** Old submissions show the current question labels, and deleting a question would delete its answers.
+- **No survey versioning.** Old submissions show the current question labels, and a question with answers cannot be removed.
 - **Drafts live in memory.** A refresh or leaving the page clears an unfinished survey.
 
 ## With more time
@@ -96,7 +96,6 @@ Then:
 
 5. Save drafts in `sessionStorage`, and send users to log in when a session expires mid-use. Today they see "Not authenticated".
 6. Version surveys and add migrations.
-7. Tighten validation: a future date of birth and a fractional number of daily activities are currently accepted.
-8. Make exclusive options such as "None of these" a property of the question instead of a hardcoded label.
-9. Add API tests for auth and ownership, and browser tests for the survey flow.
-10. Serve the built client in production, behind HTTPS.
+7. Make exclusive options such as "None of these" a property of the question instead of a hardcoded label.
+8. Add API tests for auth and ownership, and browser tests for the survey flow.
+9. Serve the built client in production, behind HTTPS.

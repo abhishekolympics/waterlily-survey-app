@@ -13,6 +13,8 @@ export interface Question {
   options: string[] | null;
   min: number | null;
   max: number | null;
+  wholeNumber: boolean;
+  noFuture: boolean;
 }
 
 export type AnswerValue = string | number | string[];
@@ -60,14 +62,25 @@ function checkAnswer(question: Question, raw: unknown): Check {
       if (typeof raw !== "number" || !Number.isFinite(raw)) {
         return { error: "Please enter a number" };
       }
-      if (min !== null && raw < min) return { error: `Must be at least ${min}` };
-      if (max !== null && raw > max) return { error: `Must be at most ${max}` };
+      if (question.wholeNumber && !Number.isInteger(raw)) {
+        return { error: "Please enter a whole number" };
+      }
+      if (min !== null && raw < min) {
+        return { error: `Must be at least ${min.toLocaleString("en-US")}` };
+      }
+      if (max !== null && raw > max) {
+        return { error: `Must be at most ${max.toLocaleString("en-US")}` };
+      }
       return { value: raw };
     }
 
     case "date": {
       if (typeof raw !== "string" || !isIsoDate(raw)) {
         return { error: "Please enter a valid date (YYYY-MM-DD)" };
+      }
+      // YYYY-MM-DD strings sort by date. "Today" is the current UTC day.
+      if (question.noFuture && raw > new Date().toISOString().slice(0, 10)) {
+        return { error: "Date cannot be in the future" };
       }
       return { value: raw };
     }

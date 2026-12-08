@@ -14,11 +14,14 @@ interface QuestionRow {
   id: number;
   key: string;
   label: string;
+  description: string | null;
   type: QuestionType;
   required: number;
   options: string | null;
   min: number | null;
   max: number | null;
+  wholeNumber: number;
+  noFuture: number;
 }
 
 interface SubmissionRow {
@@ -50,13 +53,16 @@ function findSurvey(slug: string): SurveyRow | undefined {
 
 function findQuestions(surveyId: number) {
   const rows = all<QuestionRow>(
-    `SELECT id, key, label, type, required, options, min, max
+    `SELECT id, key, label, description, type, required, options, min, max,
+            whole_number AS wholeNumber, no_future AS noFuture
        FROM questions WHERE survey_id = ? ORDER BY position`,
     surveyId,
   );
   return rows.map((row) => ({
     ...row,
     required: row.required === 1,
+    wholeNumber: row.wholeNumber === 1,
+    noFuture: row.noFuture === 1,
     options: row.options ? (JSON.parse(row.options) as string[]) : null,
   }));
 }
@@ -144,10 +150,12 @@ surveysRouter.get("/submissions/:id", requireAuth, (req, res) => {
   const answers = all<{
     key: string;
     label: string;
+    description: string | null;
     type: QuestionType;
     value: string | null;
   }>(
-    `SELECT questions.key, questions.label, questions.type, answers.value
+    `SELECT questions.key, questions.label, questions.description,
+            questions.type, answers.value
        FROM submissions
        JOIN questions ON questions.survey_id = submissions.survey_id
        LEFT JOIN answers

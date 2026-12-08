@@ -14,8 +14,12 @@ export default function QuestionField({
   error,
   onChange,
 }: Props) {
-  const { key, type, label, required, options } = question
+  const { key, type, label, description, required, options } = question
   const errorId = `${key}-error`
+  const descriptionId = `${key}-description`
+  const describedBy =
+    [description && descriptionId, error && errorId].filter(Boolean).join(' ') ||
+    undefined
   const isChoice = type === 'single_choice' || type === 'multi_choice'
   const text = typeof value === 'string' ? value : ''
   const selected = Array.isArray(value) ? value : []
@@ -27,6 +31,11 @@ export default function QuestionField({
         <span className="font-normal text-slate-500"> (optional)</span>
       )}
     </>
+  )
+  const hint = description && (
+    <p id={descriptionId} className="mt-1 text-sm text-slate-500">
+      {description}
+    </p>
   )
   const message = error && (
     <p id={errorId} role="alert" className="mt-3 text-sm text-red-700">
@@ -44,8 +53,9 @@ export default function QuestionField({
     }
 
     return (
-      <fieldset aria-describedby={error ? errorId : undefined}>
+      <fieldset aria-describedby={describedBy}>
         <legend className="text-xl font-semibold">{heading}</legend>
+        {hint}
         {multiple && (
           <p className="mt-1 text-sm text-slate-500">Select all that apply.</p>
         )}
@@ -77,7 +87,7 @@ export default function QuestionField({
     autoFocus: true,
     value: text,
     'aria-invalid': Boolean(error),
-    'aria-describedby': error ? errorId : undefined,
+    'aria-describedby': describedBy,
     className: `${inputClass} mt-4`,
   }
 
@@ -86,6 +96,7 @@ export default function QuestionField({
       <label htmlFor={key} className="text-xl font-semibold">
         {heading}
       </label>
+      {hint}
       {type === 'textarea' ? (
         <textarea
           {...shared}

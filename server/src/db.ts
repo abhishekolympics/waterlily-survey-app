@@ -41,6 +41,7 @@ db.exec(`
     key       TEXT NOT NULL,
     position  INTEGER NOT NULL,
     label     TEXT NOT NULL,
+    description TEXT,
     type      TEXT NOT NULL CHECK (type IN (
                 'text', 'textarea', 'number', 'date',
                 'single_choice', 'multi_choice'
@@ -49,6 +50,8 @@ db.exec(`
     options   TEXT CHECK (options IS NULL OR json_valid(options)),
     min       REAL,
     max       REAL,
+    whole_number INTEGER NOT NULL DEFAULT 0 CHECK (whole_number IN (0, 1)),
+    no_future    INTEGER NOT NULL DEFAULT 0 CHECK (no_future IN (0, 1)),
     UNIQUE (survey_id, key),
     UNIQUE (survey_id, position)
   );
@@ -62,7 +65,8 @@ db.exec(`
 
   CREATE TABLE IF NOT EXISTS answers (
     submission_id INTEGER NOT NULL REFERENCES submissions(id) ON DELETE CASCADE,
-    question_id   INTEGER NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
+    -- No cascade: a question that has answers cannot be deleted.
+    question_id   INTEGER NOT NULL REFERENCES questions(id),
     value         TEXT NOT NULL CHECK (json_valid(value)),
     PRIMARY KEY (submission_id, question_id)
   );
@@ -107,8 +111,9 @@ function seedSurvey(): void {
 
     const insertQuestion = db.prepare(`
       INSERT INTO questions
-        (survey_id, key, position, label, type, required, options, min, max)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        (survey_id, key, position, label, description, type, required,
+         options, min, max, whole_number, no_future)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
     questions.forEach((q, position) => {
@@ -117,11 +122,14 @@ function seedSurvey(): void {
         q.key,
         position,
         q.label,
+        q.description ?? null,
         q.type,
         q.required ? 1 : 0,
         q.options ? JSON.stringify(q.options) : null,
         q.min ?? null,
         q.max ?? null,
+        q.wholeNumber ? 1 : 0,
+        q.noFuture ? 1 : 0,
       );
     });
   });

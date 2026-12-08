@@ -9,6 +9,8 @@ function question(overrides: Partial<Question> = {}): Question {
     options: null,
     min: null,
     max: null,
+    wholeNumber: false,
+    noFuture: false,
     ...overrides,
   };
 }
@@ -62,6 +64,28 @@ describe("number min and max", () => {
 
   it.each(["3", NaN, Infinity])("rejects %s as not a number", (answer) => {
     expect(check(range, answer)).toEqual({ error: "Please enter a number" });
+  });
+});
+
+describe("whole numbers", () => {
+  const field = { type: "number", wholeNumber: true } as const;
+
+  it("accepts a whole number", () => {
+    expect(check(field, 2)).toEqual({ value: 2 });
+  });
+
+  it("rejects a fraction", () => {
+    expect(check(field, 2.5)).toEqual({ error: "Please enter a whole number" });
+  });
+
+  it("allows fractions elsewhere", () => {
+    expect(check({ type: "number" }, 2.5)).toEqual({ value: 2.5 });
+  });
+
+  it("formats a large limit", () => {
+    expect(check({ type: "number", max: 10_000_000 }, 10_000_001)).toEqual({
+      error: "Must be at most 10,000,000",
+    });
   });
 });
 
@@ -141,6 +165,29 @@ describe("dates", () => {
     19500228,
   ])("rejects %j", (answer) => {
     expect(check({ type: "date" }, answer)).toEqual(badDate);
+  });
+});
+
+describe("future dates", () => {
+  const field = { type: "date", noFuture: true } as const;
+  const daysFromNow = (days: number) =>
+    new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+
+  it("accepts today", () => {
+    const today = daysFromNow(0);
+    expect(check(field, today)).toEqual({ value: today });
+  });
+
+  it("rejects tomorrow", () => {
+    expect(check(field, daysFromNow(1))).toEqual({
+      error: "Date cannot be in the future",
+    });
+  });
+
+  it("allows future dates elsewhere", () => {
+    expect(check({ type: "date" }, "2999-01-01")).toEqual({
+      value: "2999-01-01",
+    });
   });
 });
 
