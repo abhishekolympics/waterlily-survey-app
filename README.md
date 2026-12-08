@@ -7,7 +7,7 @@ A long-term care intake survey. Users sign up, answer one question per screen, r
 
 ## How to run
 
-You need **Node 22.22 or newer**.
+You need **Node 22.13 or newer**.
 
 From the repo root:
 
@@ -45,6 +45,15 @@ Express serves the built client from `client/dist`. Put it behind HTTPS, because
 | `DB_PATH` | Database file. Default `server/data/app.db` |
 | `TRUST_PROXY` | Number of reverse proxies in front, so rate limits apply per visitor |
 | `AUTH_RATE_LIMIT` | Login and signup attempts per IP per 15 minutes. Default 10 |
+
+## Improvements I chose
+
+- **One question per screen:** a long form feels smaller, and each question gets full attention.
+- **Progress bar:** people can see how much is left, so they are less likely to give up.
+- **Previous and Next:** mistakes can be fixed without starting again.
+- **Validation on each step:** errors show next to the question that caused them, using the same rules as the server.
+- **Review step:** sensitive details can be checked, and edited, before they are submitted.
+- **Saved drafts:** a refresh or an expired session does not throw away answers.
 
 ## Server layout
 
@@ -100,6 +109,18 @@ Why it looks like this:
 - **JSON options.** Options are only ever read together with their question, so a separate table would add joins for no benefit.
 - **Constraints in the database.** Foreign keys are on. Deletes cascade from users, surveys and submissions, but a question that has answers cannot be deleted on its own. `CHECK`s cover question types and valid JSON. A submission and its answers are saved in one transaction.
 - **ISO 8601 UTC timestamps.** They match `Date.toISOString()` and sort correctly as text.
+
+### Indexes
+
+| Index | Why |
+| --- | --- |
+| `sessions(user_id)` | Finds a user's sessions when the user is deleted (cascade) |
+| `sessions(expires_at)` | Removes expired sessions without scanning the table |
+| `submissions(user_id, created_at)` | Lists one user's submissions, newest first |
+| `submissions(survey_id)` | Finds a survey's submissions when the survey is deleted (cascade) |
+| `answers(question_id)` | Checks for answers before a question is deleted, and supports queries by question |
+
+`UNIQUE` and primary key constraints are indexed automatically. They cover lookups by email, session token and survey slug, a survey's questions in order, and a submission's answers.
 
 ## Authentication
 
