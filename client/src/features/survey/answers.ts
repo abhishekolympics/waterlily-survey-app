@@ -2,7 +2,7 @@
 import {
   validateAnswers,
   type Question,
-} from '../../../server/src/shared/validation.ts'
+} from '../../../../server/src/shared/validation.ts'
 
 export interface SurveyQuestion extends Question {
   label: string

@@ -1,4 +1,4 @@
-import { secondaryButtonClass } from '../styles.ts'
+import { secondaryButtonClass } from '../lib/styles.ts'
 
 /** Shown in place of content that is loading or failed to load. */
 export default function LoadState({

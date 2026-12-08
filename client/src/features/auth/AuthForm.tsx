@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
-import { errorMessage } from '../api.ts'
-import { useAuth } from '../auth/context.ts'
-import { inputClass, primaryButtonClass } from '../styles.ts'
+import { errorMessage } from '../../lib/api.ts'
+import { useAuth } from './context.ts'
+import { inputClass, primaryButtonClass } from '../../lib/styles.ts'
 
 const COPY = {
   login: {

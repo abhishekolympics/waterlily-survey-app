@@ -1,10 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
-import { api, ApiError, errorMessage } from '../api.ts'
-import QuestionField from '../components/QuestionField.tsx'
-import ReviewAnswers from '../components/ReviewAnswers.tsx'
-import { primaryButtonClass, secondaryButtonClass } from '../styles.ts'
-import { validate, type Draft, type Survey } from '../survey/answers.ts'
+import { api, ApiError, errorMessage } from '../../lib/api.ts'
+import QuestionField from './QuestionField.tsx'
+import ReviewAnswers from './ReviewAnswers.tsx'
+import { primaryButtonClass, secondaryButtonClass } from '../../lib/styles.ts'
+import { validate, type Draft, type Survey } from './answers.ts'
 
 const SLUG = 'care-intake'
 

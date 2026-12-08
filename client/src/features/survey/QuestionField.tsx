@@ -1,5 +1,5 @@
-import { inputClass } from '../styles.ts'
-import type { SurveyQuestion } from '../survey/answers.ts'
+import { inputClass } from '../../lib/styles.ts'
+import type { SurveyQuestion } from './answers.ts'
 
 interface Props {
   question: SurveyQuestion

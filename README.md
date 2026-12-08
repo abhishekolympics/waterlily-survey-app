@@ -61,6 +61,19 @@ server/src/
 
 A request goes from routes to a controller (HTTP), to a service (rules), to a repository (SQL).
 
+## Client layout
+
+```
+client/src/
+  main.tsx              mounts the app
+  app/                  App (router and auth provider), routes
+  features/auth/        provider, context, RequireAuth, AuthForm, login and signup pages
+  features/survey/      SurveyPage, QuestionField, ReviewAnswers, answers
+  features/responses/   list and detail pages, submissions
+  components/           shared UI: Layout, LoadState
+  lib/                  api, useApi, styles
+```
+
 ## Schema
 
 ```

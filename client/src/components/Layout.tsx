@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { NavLink, Outlet } from 'react-router'
-import { errorMessage } from '../api.ts'
-import { useAuth } from '../auth/context.ts'
+import { errorMessage } from '../lib/api.ts'
+import { useAuth } from '../features/auth/context.ts'
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   isActive

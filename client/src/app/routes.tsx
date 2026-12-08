@@ -1,13 +1,13 @@
 import { Navigate, Route, Routes } from 'react-router'
-import Layout from './components/Layout.tsx'
-import RequireAuth from './components/RequireAuth.tsx'
-import LoginPage from './pages/LoginPage.tsx'
-import ResponsePage from './pages/ResponsePage.tsx'
-import ResponsesPage from './pages/ResponsesPage.tsx'
-import SignupPage from './pages/SignupPage.tsx'
-import SurveyPage from './pages/SurveyPage.tsx'
+import Layout from '../components/Layout.tsx'
+import RequireAuth from '../features/auth/RequireAuth.tsx'
+import LoginPage from '../features/auth/LoginPage.tsx'
+import ResponsePage from '../features/responses/ResponsePage.tsx'
+import ResponsesPage from '../features/responses/ResponsesPage.tsx'
+import SignupPage from '../features/auth/SignupPage.tsx'
+import SurveyPage from '../features/survey/SurveyPage.tsx'
 
-export default function App() {
+export default function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />

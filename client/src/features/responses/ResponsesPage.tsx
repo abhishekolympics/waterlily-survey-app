@@ -1,8 +1,8 @@
 import { Link } from 'react-router'
-import LoadState from '../components/LoadState.tsx'
-import { primaryButtonClass } from '../styles.ts'
-import { formatDate, type Submission } from '../submissions.ts'
-import { useApi } from '../useApi.ts'
+import LoadState from '../../components/LoadState.tsx'
+import { primaryButtonClass } from '../../lib/styles.ts'
+import { formatDate, type Submission } from './submissions.ts'
+import { useApi } from '../../lib/useApi.ts'
 
 export default function ResponsesPage() {
   const { data, error, retry } = useApi<{ submissions: Submission[] }>(

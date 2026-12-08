@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { api } from '../api.ts'
+import { api } from '../../lib/api.ts'
 import { AuthContext, type Auth, type User } from './context.ts'
 
 export function AuthProvider({ children }: { children: ReactNode }) {

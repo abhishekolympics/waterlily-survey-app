@@ -1,7 +1,7 @@
 import { Link, useLocation, useParams } from 'react-router'
-import LoadState from '../components/LoadState.tsx'
-import { formatDate, type SubmissionDetail } from '../submissions.ts'
-import { useApi } from '../useApi.ts'
+import LoadState from '../../components/LoadState.tsx'
+import { formatDate, type SubmissionDetail } from './submissions.ts'
+import { useApi } from '../../lib/useApi.ts'
 
 export default function ResponsePage() {
   const { id = '' } = useParams()

@@ -1,4 +1,4 @@
-import type { Draft, SurveyQuestion } from '../survey/answers.ts'
+import type { Draft, SurveyQuestion } from './answers.ts'
 
 interface Props {
   questions: SurveyQuestion[]
