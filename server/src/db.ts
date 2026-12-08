@@ -1,12 +1,16 @@
 import { mkdirSync } from "node:fs";
+import { dirname } from "node:path";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { INTAKE_SURVEY } from "./seed.js";
 
-const dataDir = fileURLToPath(new URL("../data/", import.meta.url));
-mkdirSync(dataDir, { recursive: true });
+// A relative DB_PATH is resolved from the directory the server is started in.
+const dbPath =
+  process.env.DB_PATH ||
+  fileURLToPath(new URL("../data/app.db", import.meta.url));
+mkdirSync(dirname(dbPath), { recursive: true });
 
-export const db = new DatabaseSync(`${dataDir}app.db`);
+export const db = new DatabaseSync(dbPath);
 
 // Same format as Date.prototype.toISOString(), so the two compare correctly.
 const ISO_NOW = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
