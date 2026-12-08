@@ -6,6 +6,7 @@ import {
   type RequestHandler,
   type Response,
 } from "express";
+import { rateLimit, type Options } from "express-rate-limit";
 import { z } from "zod";
 import { db, one } from "./db.js";
 
@@ -126,9 +127,25 @@ export const requireAuth: RequestHandler = (req, res, next) => {
   next();
 };
 
+// Attempts per IP address. Counts are in memory, so they reset on restart.
+function authLimiter(options: Partial<Options> = {}) {
+  return rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: Number(process.env.AUTH_RATE_LIMIT) || 10,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: { error: "Too many attempts. Please try again in 15 minutes." },
+    ...options,
+  });
+}
+
+// Only failed logins count, so using the app normally never locks anyone out.
+const loginLimiter = authLimiter({ skipSuccessfulRequests: true });
+const signupLimiter = authLimiter();
+
 export const authRouter = Router();
 
-authRouter.post("/signup", async (req, res) => {
+authRouter.post("/signup", signupLimiter, async (req, res) => {
   const body = signupSchema.safeParse(req.body);
   if (!body.success) {
     res.status(400).json({ error: body.error.issues[0].message });
@@ -153,7 +170,7 @@ authRouter.post("/signup", async (req, res) => {
   res.status(201).json({ user: { id: user.id, email: user.email } });
 });
 
-authRouter.post("/login", async (req, res) => {
+authRouter.post("/login", loginLimiter, async (req, res) => {
   const body = loginSchema.safeParse(req.body);
   if (!body.success) {
     res.status(400).json({ error: body.error.issues[0].message });

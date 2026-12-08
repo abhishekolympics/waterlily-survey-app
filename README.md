@@ -9,34 +9,41 @@ A long-term care intake survey. Users sign up, answer one question per screen, r
 
 You need **Node 22.22 or newer**.
 
-Start the server and the client in two terminals.
+From the repo root:
 
 ```bash
-# Terminal 1: API on http://localhost:3001
-cd server
-npm install
-npm run dev
-```
-
-```bash
-# Terminal 2: app on http://localhost:5173
-cd client
-npm install
-npm run dev
+npm run setup   # install root, server and client packages
+npm run dev     # API on http://localhost:3001, app on http://localhost:5173
 ```
 
 Open http://localhost:5173 and create an account. Vite proxies `/api` to the server, so the session cookie works without any CORS setup.
 
-The database is created at `server/data/app.db` on first start, and the survey is seeded if it is missing. To start over, stop the server and delete `server/data/`.
+The database is created at `server/data/app.db` on first start, and the survey is seeded if it is missing. To start over, stop the server and delete `server/data/`. Set `DB_PATH` to keep the database somewhere else.
 
 Node 22 prints a warning that SQLite is experimental. It is expected.
 
 ### Checks
 
 ```bash
-cd server && npm test                      # answer validation tests
-cd client && npm run build && npm run lint # type check, build, lint
+npm test                      # validation and API tests (temp database)
+npm run build                 # type check and build both
+npm run lint --prefix client
 ```
+
+### Production
+
+```bash
+npm run build
+npm start       # app and API on http://localhost:3001
+```
+
+Express serves the built client from `client/dist`. Put it behind HTTPS, because the session cookie is `Secure`.
+
+| Variable | Purpose |
+| --- | --- |
+| `DB_PATH` | Database file. Default `server/data/app.db` |
+| `TRUST_PROXY` | Number of reverse proxies in front, so rate limits apply per visitor |
+| `AUTH_RATE_LIMIT` | Login and signup attempts per IP per 15 minutes. Default 10 |
 
 ## Schema
 
@@ -73,6 +80,8 @@ Why it looks like this:
 - **httpOnly cookie**, so page scripts cannot read the token, unlike one kept in `localStorage`. It is `SameSite=Lax` to limit cross-site requests, `Secure` when `NODE_ENV=production`, and expires after 7 days.
 - **One login error** for an unknown email and a wrong password. An unknown email still runs a password hash, so response time does not give it away.
 
+Login and signup are rate limited per IP address, counting only failures for login. Helmet sets the security headers, and request bodies are capped at 32 KB.
+
 Every survey and submission route requires a session. Reading someone else's submission returns 404, the same as one that does not exist.
 
 ## Trade-offs
@@ -87,15 +96,14 @@ Every survey and submission route requires a session. Reading someone else's sub
 
 Before real users, since this collects health and income data:
 
-1. Rate limit login and signup.
-2. Encrypt sensitive data at rest, add an access log, and let users delete their account and data. Check which privacy rules apply, such as HIPAA.
-3. Stop signup revealing which emails are registered (it returns "Email is already registered"), using email verification. Add password reset.
-4. Raise the scrypt cost above Node's default and store the parameters with each hash.
+1. Encrypt sensitive data at rest, add an access log, and let users delete their account and data. Check which privacy rules apply, such as HIPAA.
+2. Stop signup revealing which emails are registered (it returns "Email is already registered"), using email verification. Add password reset.
+3. Raise the scrypt cost above Node's default and store the parameters with each hash.
 
 Then:
 
-5. Save drafts in `sessionStorage`, and send users to log in when a session expires mid-use. Today they see "Not authenticated".
-6. Version surveys and add migrations.
-7. Make exclusive options such as "None of these" a property of the question instead of a hardcoded label.
-8. Add API tests for auth and ownership, and browser tests for the survey flow.
-9. Serve the built client in production, behind HTTPS.
+4. Save drafts in `sessionStorage`, and send users to log in when a session expires mid-use. Today they see "Not authenticated".
+5. Version surveys and add migrations.
+6. Make exclusive options such as "None of these" a property of the question instead of a hardcoded label.
+7. Add browser tests for the survey flow.
+8. Keep rate limit counts in a shared store, so they survive restarts.
