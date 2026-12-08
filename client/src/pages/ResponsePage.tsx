@@ -1,8 +1,15 @@
-import { useLocation, useParams } from 'react-router'
+import { Link, useLocation, useParams } from 'react-router'
+import LoadState from '../components/LoadState.tsx'
+import { formatDate, type SubmissionDetail } from '../submissions.ts'
+import { useApi } from '../useApi.ts'
 
 export default function ResponsePage() {
-  const { id } = useParams()
+  const { id = '' } = useParams()
   const location = useLocation()
+  const { data, error, status, retry } = useApi<{
+    submission: SubmissionDetail
+  }>(`/submissions/${encodeURIComponent(id)}`)
+  const submission = data?.submission
 
   return (
     <>
@@ -14,7 +21,47 @@ export default function ResponsePage() {
           Thank you. Your answers have been submitted.
         </p>
       )}
-      <h1 className="text-2xl font-semibold">Response {id}</h1>
+      <Link to="/responses" className="text-sm text-teal-700 hover:underline">
+        ← My responses
+      </Link>
+
+      {!submission ? (
+        <div className="mt-4">
+          {/* Retrying cannot help when the response does not exist. */}
+          <LoadState
+            error={error}
+            onRetry={status === 404 ? undefined : retry}
+          />
+        </div>
+      ) : (
+        <>
+          <h1 className="mt-2 text-2xl font-semibold">
+            {submission.surveyTitle}
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Submitted{' '}
+            <time dateTime={submission.createdAt}>
+              {formatDate(submission.createdAt)}
+            </time>
+          </p>
+          <dl className="mt-6 divide-y divide-slate-200 rounded-md border border-slate-200 bg-white">
+            {submission.answers.map(({ key, label, value }) => (
+              <div key={key} className="px-4 py-3">
+                <dt className="text-sm text-slate-500">{label}</dt>
+                <dd className="mt-1 break-words whitespace-pre-wrap">
+                  {value === null ? (
+                    <span className="text-slate-400">Skipped</span>
+                  ) : Array.isArray(value) ? (
+                    value.join(', ')
+                  ) : (
+                    value
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </>
+      )}
     </>
   )
 }
