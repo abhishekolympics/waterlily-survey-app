@@ -71,7 +71,7 @@ client/src/
   features/survey/      SurveyPage, QuestionField, ReviewAnswers, answers
   features/responses/   list and detail pages, submissions
   components/           shared UI: Layout, LoadState
-  lib/                  api, useApi, styles
+  lib/                  api, useApi, styles, draftStorage
 ```
 
 ## Schema
@@ -119,7 +119,7 @@ Every survey and submission route requires a session. Reading someone else's sub
 - **Shared validation.** The client imports `server/src/shared/validation.ts`, so both sides apply the same rules and show the same messages. The catch is that the client build needs the `server` folder; a shared package would be cleaner.
 - **No migrations.** Tables are created if missing and the survey is seeded once. Changes to the schema or to `seed.ts` do not reach an existing database.
 - **No survey versioning.** Old submissions show the current question labels, and a question with answers cannot be removed.
-- **Drafts live in memory.** A refresh or leaving the page clears an unfinished survey.
+- **Drafts stay in the browser tab.** Answers and the current step are saved in `sessionStorage` per user, so a refresh or an expired session does not lose them. Submitting or logging out clears them; closing the tab does too. They are not synced across devices, and an expired session leaves them in the tab until it closes.
 
 ## With more time
 
@@ -131,8 +131,7 @@ Before real users, since this collects health and income data:
 
 Then:
 
-4. Save drafts in `sessionStorage`, and send users to log in when a session expires mid-use. Today they see "Not authenticated".
-5. Version surveys and add migrations.
-6. Make exclusive options such as "None of these" a property of the question instead of a hardcoded label.
-7. Add browser tests for the survey flow.
-8. Keep rate limit counts in a shared store, so they survive restarts.
+4. Version surveys and add migrations.
+5. Make exclusive options such as "None of these" a property of the question instead of a hardcoded label.
+6. Add browser tests for the survey flow.
+7. Keep rate limit counts in a shared store, so they survive restarts.

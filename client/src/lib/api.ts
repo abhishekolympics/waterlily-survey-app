@@ -17,6 +17,13 @@ export function errorMessage(error: unknown): string {
     : 'Something went wrong. Please try again.'
 }
 
+let onUnauthorized = () => {}
+
+/** Sets what happens when the server says there is no valid session. */
+export function setUnauthorizedHandler(handler: () => void): void {
+  onUnauthorized = handler
+}
+
 /** Calls the server. A body makes it a POST unless a method is given. */
 export async function api<T>(
   path: string,
@@ -39,6 +46,7 @@ export async function api<T>(
   const data = await response.json().catch(() => undefined)
 
   if (!response.ok) {
+    if (response.status === 401) onUnauthorized()
     throw new ApiError(
       data?.error ?? 'Something went wrong. Please try again.',
       response.status,

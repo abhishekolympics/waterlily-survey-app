@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { api } from '../../lib/api.ts'
+import { api, setUnauthorizedHandler } from '../../lib/api.ts'
+import { clearUserDrafts } from '../../lib/draftStorage.ts'
 import { AuthContext, type Auth, type User } from './context.ts'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -7,6 +8,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    // An expired session logs out, and RequireAuth then redirects to /login.
+    // Drafts are kept, so the survey can be resumed after logging in again.
+    setUnauthorizedHandler(() => setUser(null))
     api<{ user: User }>('/auth/me')
       .then((data) => setUser(data.user))
       .catch(() => setUser(null))
@@ -25,6 +29,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signup: (email, password) => authenticate('/auth/signup', email, password),
     logout: async () => {
       await api('/auth/logout', { method: 'POST' })
+      if (user) clearUserDrafts(user.id)
       setUser(null)
     },
   }

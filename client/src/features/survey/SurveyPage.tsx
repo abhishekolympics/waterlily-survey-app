@@ -1,12 +1,21 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { api, ApiError, errorMessage } from '../../lib/api.ts'
+import { clearDraft, loadDraft, saveDraft } from '../../lib/draftStorage.ts'
 import QuestionField from './QuestionField.tsx'
 import ReviewAnswers from './ReviewAnswers.tsx'
 import { primaryButtonClass, secondaryButtonClass } from '../../lib/styles.ts'
+import { useAuth } from '../auth/context.ts'
 import { validate, type Draft, type Survey } from './answers.ts'
 
 const SLUG = 'care-intake'
+
+interface Progress {
+  step: number
+  draft: Draft
+  /** Set once the review screen is reached, so later edits return to it. */
+  reviewed: boolean
+}
 
 export default function SurveyPage() {
   const [survey, setSurvey] = useState<Survey | null>(null)
@@ -41,14 +50,21 @@ function SurveyForm({ survey }: { survey: Survey }) {
   const { questions } = survey
   const reviewStep = questions.length
   const navigate = useNavigate()
+  // RequireAuth guarantees a user here.
+  const userId = useAuth().user!.id
 
-  const [step, setStep] = useState(0)
-  const [draft, setDraft] = useState<Draft>({})
+  const [saved] = useState(() => loadDraft<Progress>(userId, survey.slug))
+  // The survey may have lost questions since the draft was saved.
+  const [step, setStep] = useState(Math.min(saved?.step ?? 0, reviewStep))
+  const [draft, setDraft] = useState<Draft>(saved?.draft ?? {})
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [submitError, setSubmitError] = useState('')
   const [pending, setPending] = useState(false)
-  // Set once the review screen is reached, so later edits return to it.
-  const [reviewed, setReviewed] = useState(false)
+  const [reviewed, setReviewed] = useState(saved?.reviewed ?? false)
+
+  useEffect(() => {
+    saveDraft<Progress>(userId, survey.slug, { step, draft, reviewed })
+  }, [userId, survey.slug, step, draft, reviewed])
 
   const question = step < reviewStep ? questions[step] : undefined
 
@@ -100,6 +116,7 @@ function SurveyForm({ survey }: { survey: Survey }) {
         `/surveys/${survey.slug}/submissions`,
         { body: { answers: Object.fromEntries(result.values) } },
       )
+      clearDraft(userId, survey.slug)
       navigate(`/responses/${id}`, { state: { submitted: true } })
     } catch (err) {
       setPending(false)
