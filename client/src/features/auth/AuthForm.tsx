@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
+import Spinner from '../../components/Spinner.tsx'
 import { errorMessage } from '../../lib/api.ts'
 import { useAuth } from './context.ts'
 import { inputClass, primaryButtonClass } from '../../lib/styles.ts'
@@ -49,7 +50,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
 
   return (
     <main className="flex min-h-svh items-center justify-center p-4">
-      <div className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
+      <div className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-8 shadow-sm motion-safe:animate-fade-up">
         <p className="text-sm font-medium text-teal-700">Care Intake</p>
         <h1 className="mt-1 text-2xl font-semibold">{copy.title}</h1>
 
@@ -95,8 +96,9 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
           <button
             type="submit"
             disabled={pending}
-            className={`${primaryButtonClass} w-full`}
+            className={`${primaryButtonClass} flex w-full items-center justify-center gap-2`}
           >
+            {pending && <Spinner />}
             {pending ? copy.pending : copy.title}
           </button>
         </form>

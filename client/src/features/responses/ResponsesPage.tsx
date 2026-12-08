@@ -12,7 +12,7 @@ export default function ResponsesPage() {
   return (
     <>
       <h1 className="text-2xl font-semibold">My responses</h1>
-      <div className="mt-6">
+      <div className="mt-6 motion-safe:animate-fade-up">
         {!data ? (
           <LoadState error={error} onRetry={retry} />
         ) : data.submissions.length === 0 ? (
@@ -28,7 +28,7 @@ export default function ResponsesPage() {
               <li key={id}>
                 <Link
                   to={`/responses/${id}`}
-                  className="flex flex-wrap items-baseline justify-between gap-x-4 px-4 py-3 hover:bg-slate-50"
+                  className="flex flex-wrap items-baseline justify-between gap-x-4 px-4 py-3 transition-colors hover:bg-slate-50"
                 >
                   <span className="font-medium text-teal-700">
                     {surveyTitle}

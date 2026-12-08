@@ -9,6 +9,7 @@ export interface SubmissionDetail extends Submission {
   answers: {
     key: string
     label: string
+    type: string
     value: string | number | string[] | null
   }[]
 }

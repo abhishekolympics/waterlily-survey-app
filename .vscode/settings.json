@@ -1,0 +1,4 @@
+{
+  // Tailwind adds at-rules such as @theme that the built-in CSS checker does not know.
+  "css.lint.unknownAtRules": "ignore"
+}

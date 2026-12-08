@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
+import LoadState from '../../components/LoadState.tsx'
+import Spinner from '../../components/Spinner.tsx'
 import { api, ApiError, errorMessage } from '../../lib/api.ts'
 import { clearDraft, loadDraft, saveDraft } from '../../lib/draftStorage.ts'
 import QuestionField from './QuestionField.tsx'
@@ -27,21 +29,11 @@ export default function SurveyPage() {
       .catch((err) => setLoadError(errorMessage(err)))
   }, [])
 
-  if (loadError) {
+  if (!survey) {
     return (
-      <div role="alert">
-        <p className="text-red-700">{loadError}</p>
-        <button
-          type="button"
-          onClick={() => window.location.reload()}
-          className={`${secondaryButtonClass} mt-4`}
-        >
-          Try again
-        </button>
-      </div>
+      <LoadState error={loadError} onRetry={() => window.location.reload()} />
     )
   }
-  if (!survey) return <p className="text-slate-500">Loading…</p>
 
   return <SurveyForm survey={survey} />
 }
@@ -138,7 +130,11 @@ function SurveyForm({ survey }: { survey: Survey }) {
   return (
     <form onSubmit={handleSubmit} noValidate>
       <h1 className="text-2xl font-semibold">{survey.title}</h1>
-      <p className="mt-4 text-sm text-slate-500">
+      <p className="mt-2 text-slate-600">
+        Tell us about yourself and the care you may need. You can check your
+        answers before you submit them.
+      </p>
+      <p className="mt-6 text-sm text-slate-500">
         {question ? `Question ${position} of ${reviewStep}` : 'Review'}
       </p>
       <div
@@ -150,15 +146,18 @@ function SurveyForm({ survey }: { survey: Survey }) {
         className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200"
       >
         <div
-          className="h-full bg-teal-700 transition-[width]"
+          className="h-full bg-teal-700 transition-[width] duration-500 ease-out"
           style={{ width: `${(position / reviewStep) * 100}%` }}
         />
       </div>
 
-      <div className="mt-8">
+      {/* A new key for each step replays the animation. */}
+      <div
+        key={question?.key ?? 'review'}
+        className="mt-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm motion-safe:animate-fade-up"
+      >
         {question ? (
           <QuestionField
-            key={question.key}
             question={question}
             value={draft[question.key]}
             error={errors[question.key]}
@@ -175,7 +174,7 @@ function SurveyForm({ survey }: { survey: Survey }) {
         </p>
       )}
 
-      <div className="mt-8 flex justify-between">
+      <div className="mt-6 flex justify-between">
         <button
           type="button"
           onClick={() => goTo(step - 1)}
@@ -189,8 +188,9 @@ function SurveyForm({ survey }: { survey: Survey }) {
           key={question ? 'next' : 'submit'}
           type="submit"
           disabled={pending}
-          className={primaryButtonClass}
+          className={`${primaryButtonClass} inline-flex items-center gap-2`}
         >
+          {pending && <Spinner />}
           {question ? nextLabel : pending ? 'Submitting…' : 'Submit'}
         </button>
       </div>

@@ -1,1 +1,12 @@
 @import 'tailwindcss';
+
+@theme {
+  --animate-fade-up: fade-up 0.3s ease-out both;
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(0.5rem);
+    }
+  }
+}

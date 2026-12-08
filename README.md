@@ -70,8 +70,8 @@ client/src/
   features/auth/        provider, context, RequireAuth, AuthForm, login and signup pages
   features/survey/      SurveyPage, QuestionField, ReviewAnswers, answers
   features/responses/   list and detail pages, submissions
-  components/           shared UI: Layout, LoadState
-  lib/                  api, useApi, styles, draftStorage
+  components/           shared UI: Layout, LoadState, Spinner
+  lib/                  api, useApi, styles, draftStorage, format
 ```
 
 ## Schema
