@@ -1,4 +1,5 @@
-import type { QuestionType } from "./validation.js";
+import type { QuestionType } from "../shared/validation.js";
+import { db, one, transaction } from "./connection.js";
 
 interface SeedQuestion {
   key: string;
@@ -109,3 +110,39 @@ export const INTAKE_SURVEY: SeedSurvey = {
     },
   ],
 };
+
+/** Inserts the intake survey if it is not there yet. */
+export function seedSurvey(): void {
+  transaction(() => {
+    const { slug, title, questions } = INTAKE_SURVEY;
+    if (one("SELECT 1 FROM surveys WHERE slug = ?", slug)) return;
+
+    const { lastInsertRowid: surveyId } = db
+      .prepare("INSERT INTO surveys (slug, title) VALUES (?, ?)")
+      .run(slug, title);
+
+    const insertQuestion = db.prepare(`
+      INSERT INTO questions
+        (survey_id, key, position, label, description, type, required,
+         options, min, max, whole_number, no_future)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+
+    questions.forEach((q, position) => {
+      insertQuestion.run(
+        surveyId,
+        q.key,
+        position,
+        q.label,
+        q.description ?? null,
+        q.type,
+        q.required ? 1 : 0,
+        q.options ? JSON.stringify(q.options) : null,
+        q.min ?? null,
+        q.max ?? null,
+        q.wholeNumber ? 1 : 0,
+        q.noFuture ? 1 : 0,
+      );
+    });
+  });
+}

@@ -41,9 +41,25 @@ Express serves the built client from `client/dist`. Put it behind HTTPS, because
 
 | Variable | Purpose |
 | --- | --- |
+| `PORT` | Server port. Default 3001. The dev proxy expects 3001 |
 | `DB_PATH` | Database file. Default `server/data/app.db` |
 | `TRUST_PROXY` | Number of reverse proxies in front, so rate limits apply per visitor |
 | `AUTH_RATE_LIMIT` | Login and signup attempts per IP per 15 minutes. Default 10 |
+
+## Server layout
+
+```
+server/src/
+  index.ts, app.ts   start and shutdown, Express setup
+  config.ts          environment variables
+  db/                connection, schema, seed
+  middleware/        requireAuth, errorHandler, rateLimit
+  modules/auth/      routes, controller, service, repository, schemas
+  modules/surveys/   routes, controller, service, repository
+  shared/            answer validation, also imported by the client
+```
+
+A request goes from routes to a controller (HTTP), to a service (rules), to a repository (SQL).
 
 ## Schema
 
@@ -87,7 +103,7 @@ Every survey and submission route requires a session. Reading someone else's sub
 ## Trade-offs
 
 - **SQLite through `node:sqlite`.** No database to set up and no native build. It is still experimental in Node 22, its calls block the event loop, and it suits a single server.
-- **Shared validation.** The client imports `server/src/validation.ts`, so both sides apply the same rules and show the same messages. The catch is that the client build needs the `server` folder; a shared package would be cleaner.
+- **Shared validation.** The client imports `server/src/shared/validation.ts`, so both sides apply the same rules and show the same messages. The catch is that the client build needs the `server` folder; a shared package would be cleaner.
 - **No migrations.** Tables are created if missing and the survey is seeded once. Changes to the schema or to `seed.ts` do not reach an existing database.
 - **No survey versioning.** Old submissions show the current question labels, and a question with answers cannot be removed.
 - **Drafts live in memory.** A refresh or leaving the page clears an unfinished survey.

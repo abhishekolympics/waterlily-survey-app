@@ -7,7 +7,7 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     // The client imports the server's validation rules.
-    fs: { allow: ['.', '../server/src/validation.ts'] },
+    fs: { allow: ['.', '../server/src/shared/validation.ts'] },
     proxy: {
       '/api': 'http://localhost:3001',
     },

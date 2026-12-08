@@ -1,18 +1,20 @@
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import cookieParser from "cookie-parser";
-import express, { type ErrorRequestHandler } from "express";
+import express from "express";
 import helmet from "helmet";
-import { authRouter } from "./auth.js";
-import { surveysRouter } from "./surveys.js";
+import { isProduction, TRUST_PROXY } from "./config.js";
+import { errorHandler, notFound } from "./middleware/errorHandler.js";
+import { authRouter } from "./modules/auth/auth.routes.js";
+import { surveysRouter } from "./modules/surveys/surveys.routes.js";
 
 export const app = express();
 
 app.disable("x-powered-by");
 // Behind a reverse proxy, set TRUST_PROXY to the number of proxies. Without it
 // every visitor appears to share the proxy's address, and so one rate limit.
-if (process.env.TRUST_PROXY) {
-  app.set("trust proxy", Number(process.env.TRUST_PROXY));
+if (TRUST_PROXY) {
+  app.set("trust proxy", Number(TRUST_PROXY));
 }
 
 app.use(helmet());
@@ -23,7 +25,7 @@ app.use(cookieParser());
 app.use("/api/auth", authRouter);
 app.use("/api", surveysRouter);
 
-if (process.env.NODE_ENV === "production") {
+if (isProduction) {
   const clientDir = fileURLToPath(
     new URL("../../client/dist/", import.meta.url),
   );
@@ -46,22 +48,5 @@ if (process.env.NODE_ENV === "production") {
   });
 }
 
-app.use((_req, res) => {
-  res.status(404).json({ error: "Not found" });
-});
-
-const errorHandler: ErrorRequestHandler = (err, _req, res, next) => {
-  if (res.headersSent) {
-    next(err);
-    return;
-  }
-  // Body parser errors (bad JSON, too large) carry a 4xx status.
-  const status: unknown = err?.status;
-  if (typeof status === "number" && status >= 400 && status < 500) {
-    res.status(status).json({ error: "Invalid request" });
-    return;
-  }
-  console.error(err);
-  res.status(500).json({ error: "Something went wrong" });
-};
+app.use(notFound);
 app.use(errorHandler);

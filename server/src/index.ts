@@ -1,7 +1,7 @@
 import { app } from "./app.js";
-import { db } from "./db.js";
+import { PORT } from "./config.js";
+import { db } from "./db/index.js";
 
-const PORT = 3001;
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
 const server = app.listen(PORT, (error) => {

@@ -1,24 +1,7 @@
-import { mkdirSync } from "node:fs";
-import { dirname } from "node:path";
-import { DatabaseSync, type SQLInputValue } from "node:sqlite";
-import { fileURLToPath } from "node:url";
-import { INTAKE_SURVEY } from "./seed.js";
-
-// A relative DB_PATH is resolved from the directory the server is started in.
-const dbPath =
-  process.env.DB_PATH ||
-  fileURLToPath(new URL("../data/app.db", import.meta.url));
-mkdirSync(dirname(dbPath), { recursive: true });
-
-export const db = new DatabaseSync(dbPath);
-
 // Same format as Date.prototype.toISOString(), so the two compare correctly.
 const ISO_NOW = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
 
-db.exec(`
-  PRAGMA foreign_keys = ON;
-  PRAGMA journal_mode = WAL;
-
+export const SCHEMA = `
   CREATE TABLE IF NOT EXISTS users (
     id            INTEGER PRIMARY KEY,
     email         TEXT NOT NULL UNIQUE COLLATE NOCASE,
@@ -81,62 +64,4 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_submissions_user ON submissions(user_id, created_at);
   CREATE INDEX IF NOT EXISTS idx_submissions_survey ON submissions(survey_id);
   CREATE INDEX IF NOT EXISTS idx_answers_question ON answers(question_id);
-`);
-
-export function one<T>(sql: string, ...params: SQLInputValue[]): T | undefined {
-  return db.prepare(sql).get(...params) as T | undefined;
-}
-
-export function all<T>(sql: string, ...params: SQLInputValue[]): T[] {
-  return db.prepare(sql).all(...params) as T[];
-}
-
-/** Runs fn atomically. fn must be synchronous, and calls cannot be nested. */
-export function transaction<T>(fn: () => T): T {
-  db.exec("BEGIN IMMEDIATE");
-  try {
-    const result = fn();
-    db.exec("COMMIT");
-    return result;
-  } catch (error) {
-    db.exec("ROLLBACK");
-    throw error;
-  }
-}
-
-function seedSurvey(): void {
-  transaction(() => {
-    const { slug, title, questions } = INTAKE_SURVEY;
-    if (one("SELECT 1 FROM surveys WHERE slug = ?", slug)) return;
-
-    const { lastInsertRowid: surveyId } = db
-      .prepare("INSERT INTO surveys (slug, title) VALUES (?, ?)")
-      .run(slug, title);
-
-    const insertQuestion = db.prepare(`
-      INSERT INTO questions
-        (survey_id, key, position, label, description, type, required,
-         options, min, max, whole_number, no_future)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `);
-
-    questions.forEach((q, position) => {
-      insertQuestion.run(
-        surveyId,
-        q.key,
-        position,
-        q.label,
-        q.description ?? null,
-        q.type,
-        q.required ? 1 : 0,
-        q.options ? JSON.stringify(q.options) : null,
-        q.min ?? null,
-        q.max ?? null,
-        q.wholeNumber ? 1 : 0,
-        q.noFuture ? 1 : 0,
-      );
-    });
-  });
-}
-
-seedSurvey();
+`;

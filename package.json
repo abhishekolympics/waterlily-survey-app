@@ -2,7 +2,7 @@
   "name": "care-intake",
   "private": true,
   "engines": {
-    "node": ">=22.22.0"
+    "node": ">=22.13"
   },
   "scripts": {
     "setup": "npm install && npm install --prefix server && npm install --prefix client",
